@@ -245,6 +245,7 @@ public class DungeonGame {
         private final List<Monster> monsters;
         private final Scanner in;
         private int turn = 0;
+        private boolean aborted = false;
 
         // [CONCEPT] Inner (non-static) class - has access to the enclosing Battle's fields
         class Round {
@@ -271,6 +272,7 @@ public class DungeonGame {
                     System.out.println(hero);
                     System.out.println(m);
                     playerTurn(m);
+                    if (aborted) return false;
                     if (m.isAlive()) m.attack(hero);   // [CONCEPT] Polymorphism: same call, different behavior
                 }
 
@@ -291,7 +293,12 @@ public class DungeonGame {
         private void playerTurn(Monster target) {
             while (true) {
                 System.out.print("[1] Attack  [2] Special  [3] Use item > ");
-                String choice = in.hasNextLine() ? in.nextLine().trim() : "1";
+                if (!in.hasNextLine()) {
+                    aborted = true;
+                    System.out.println("\nInput ended. Leaving the dungeon.");
+                    return;
+                }
+                String choice = in.nextLine().trim();
                 try {
                     switch (choice) {
                         case "1": hero.attack(target); return;
@@ -306,84 +313,104 @@ public class DungeonGame {
         }
     }
 
-    // Reads one line; returns "q" if input has ended so the program can never loop forever
-    private static String readLine(Scanner in) {
-        return in.hasNextLine() ? in.nextLine().trim() : "q";
-    }
+    /** Owns the console session and coordinates title, setup, battles, and replay. */
+    private static final class GameSession {
+        private final Scanner input;
 
-    private static boolean showTitleScreen(Scanner in) {
-        System.out.println();
-        System.out.println("==============================================");
-        System.out.println("               D U N G E O N   D U E L");
-        System.out.println("==============================================");
-        System.out.println("  Fight a Goblin, a Skeleton and a Dragon.");
-        System.out.println("  Attack to build energy, then unleash specials!");
-        System.out.println("----------------------------------------------");
-        System.out.println("   [ENTER] Start game        [Q] Quit");
-        System.out.println("==============================================");
-        System.out.print("> ");
-        return !readLine(in).equalsIgnoreCase("q");
-    }
-
-    private static void showEndScreen(boolean won, Hero hero, int rounds) {
-        System.out.println();
-        System.out.println("==============================================");
-        System.out.println(won ? "                 V I C T O R Y" : "                G A M E   O V E R");
-        System.out.println("==============================================");
-        System.out.println("  Hero:    " + hero.getName() + " the " + hero.getClass().getSimpleName());
-        System.out.println("  Rounds:  " + rounds);
-        System.out.println("  Result:  " + (won ? "The dungeon is conquered!" : "The dungeon claimed another soul."));
-        System.out.println("  Entities created so far: " + Entity.getCreated());
-        System.out.println("----------------------------------------------");
-        System.out.println("   [R] Play again            [Q] Quit");
-        System.out.println("==============================================");
-    }
-
-    private static Hero createHero(Scanner in) {
-        System.out.print("\nName your hero: ");
-        String name = readLine(in);
-        if (name.isEmpty() || name.equals("q")) name = "Hero";
-
-        System.out.print("Choose class - [1] Warrior  [2] Mage  [3] Archer: ");
-        String pick = readLine(in);
-
-        // [CONCEPT] Upcasting: a Hero reference can hold any Hero subclass object
-        Hero hero;
-        switch (pick) {
-            case "2": hero = new Mage(name); break;
-            case "3": hero = new Archer(name); break;
-            default:  hero = new Warrior(name);
+        GameSession(Scanner input) {
+            this.input = input;
         }
 
-        // [CONCEPT] Anonymous class - a one-off Item implementation defined inline
-        hero.getBag().add(new Item() {
-            @Override public String label() { return "Mystery Elixir"; }
-            @Override public void use(Hero h) { h.heal(15); h.gainEnergy(3); }
-        });
-        return hero;
+        void run() {
+            if (!showTitleScreen()) {
+                System.out.println("Goodbye, adventurer!");
+                return;
+            }
+
+            boolean playAgain = true;
+            while (playAgain) {
+                Hero hero = createHero();
+                if (hero == null) break;
+
+                List<Monster> monsters = List.of(new Goblin(), new Skeleton(), new Dragon());
+                Battle battle = new Battle(hero, monsters, input);
+                boolean won = battle.play();
+                if (battle.aborted) break;
+
+                showEndScreen(won, hero, battle.getTurns());
+                System.out.print("> ");
+                String choice = readLine();
+                playAgain = choice != null && choice.equalsIgnoreCase("r");
+            }
+            System.out.println("\nThanks for playing Dungeon Duel!");
+        }
+
+        private boolean showTitleScreen() {
+            System.out.println();
+            System.out.println("==============================================");
+            System.out.println("               D U N G E O N   D U E L");
+            System.out.println("==============================================");
+            System.out.println("  Fight a Goblin, a Skeleton and a Dragon.");
+            System.out.println("  Attack to build energy, then unleash specials!");
+            System.out.println("----------------------------------------------");
+            System.out.println("   [ENTER] Start game        [Q] Quit");
+            System.out.println("==============================================");
+            System.out.print("> ");
+            String choice = readLine();
+            return choice != null && !choice.equalsIgnoreCase("q");
+        }
+
+        private Hero createHero() {
+            System.out.print("\nName your hero: ");
+            String name = readLine();
+            if (name == null) return null;
+            if (name.isEmpty()) name = "Hero";
+            if (name.length() > 20) name = name.substring(0, 20);
+
+            String pick;
+            do {
+                System.out.print("Choose class - [1] Warrior  [2] Mage  [3] Archer: ");
+                pick = readLine();
+                if (pick == null) return null;
+                if (!pick.matches("[1-3]")) System.out.println("  Choose 1, 2, or 3.");
+            } while (!pick.matches("[1-3]"));
+
+            // [CONCEPT] Upcasting: a Hero reference can hold any Hero subclass object
+            Hero hero;
+            switch (pick) {
+                case "2": hero = new Mage(name); break;
+                case "3": hero = new Archer(name); break;
+                default:  hero = new Warrior(name);
+            }
+
+            // [CONCEPT] Anonymous class - a one-off Item implementation defined inline
+            hero.getBag().add(new Item() {
+                @Override public String label() { return "Mystery Elixir"; }
+                @Override public void use(Hero h) { h.heal(15); h.gainEnergy(3); }
+            });
+            return hero;
+        }
+
+        private void showEndScreen(boolean won, Hero hero, int rounds) {
+            System.out.println();
+            System.out.println("==============================================");
+            System.out.println(won ? "                 V I C T O R Y" : "                G A M E   O V E R");
+            System.out.println("==============================================");
+            System.out.println("  Hero:    " + hero.getName() + " the " + hero.getClass().getSimpleName());
+            System.out.println("  Rounds:  " + rounds);
+            System.out.println("  Result:  " + (won ? "The dungeon is conquered!" : "The dungeon claimed another soul."));
+            System.out.println("  Entities created so far: " + Entity.getCreated());
+            System.out.println("----------------------------------------------");
+            System.out.println("   [R] Play again            [Q] Quit");
+            System.out.println("==============================================");
+        }
+
+        private String readLine() {
+            return input.hasNextLine() ? input.nextLine().trim() : null;
+        }
     }
 
     public static void main(String[] args) {
-        Scanner in = new Scanner(System.in);
-
-        if (!showTitleScreen(in)) {                 // START: press ENTER to begin, Q to quit
-            System.out.println("Goodbye, adventurer!");
-            return;
-        }
-
-        boolean playAgain = true;
-        while (playAgain) {
-            Hero hero = createHero(in);
-            List<Monster> monsters = List.of(new Goblin(), new Skeleton(), new Dragon());
-            Battle battle = new Battle(hero, monsters, in);
-
-            boolean won = battle.play();
-            showEndScreen(won, hero, battle.getTurns());
-
-            // END: press R to replay, anything else (or Q) to quit
-            System.out.print("> ");
-            playAgain = readLine(in).equalsIgnoreCase("r");
-        }
-        System.out.println("\nThanks for playing Dungeon Duel!");
+        new GameSession(new Scanner(System.in)).run();
     }
 }
