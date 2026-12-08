@@ -88,11 +88,15 @@ public class DungeonGame {
 
         @Override public String getName() { return name; }
         @Override public boolean isAlive() { return hp > 0; }
-        @Override public void takeDamage(int amount) { hp = Math.max(0, hp - amount); }
+        @Override public void takeDamage(int amount) {
+            if (amount > 0) hp = Math.max(0, hp - amount);
+        }
 
         public int getHp() { return hp; }
         public int getMaxHp() { return maxHp; }
-        protected void restore(int amount) { hp = Math.min(maxHp, hp + amount); }
+        protected void restore(int amount) {
+            if (amount > 0) hp = Math.min(maxHp, hp + amount);
+        }
 
         // [CONCEPT] Abstract method - every subclass MUST define its own version
         protected abstract int baseDamage();
@@ -129,8 +133,10 @@ public class DungeonGame {
     // [CONCEPT] Inheritance + multiple interfaces: Hero IS-A Entity and IS-A Healable
     static abstract class Hero extends Entity implements Healable {
         static final int SPECIAL_COST = 3;
+        static final int MAX_ENERGY = 6;
 
         private int energy = 0;
+        private boolean usingSpecial = false;
         private final Inventory<Item> bag = new Inventory<>();   // [CONCEPT] Composition (HAS-A)
 
         protected Hero(String name, int maxHp) {
@@ -140,21 +146,31 @@ public class DungeonGame {
         }
 
         @Override public void heal(int amount) {
+            int restored = Math.min(Math.max(0, amount), getMaxHp() - getHp());
             restore(amount);
-            System.out.println("  " + getName() + " recovers " + amount + " HP.");
+            if (restored == 0) {
+                System.out.println("  " + getName() + " is already at full health.");
+            } else {
+                System.out.println("  " + getName() + " recovers " + restored + " HP.");
+            }
         }
 
         // [CONCEPT] Overriding + super: extend the parent's behavior instead of replacing it
         @Override public void attack(Fighter target, int bonus) {
             super.attack(target, bonus);
-            energy++;
+            if (!usingSpecial) gainEnergy(1);
         }
 
         public void useSpecial(Fighter target) throws InvalidActionException {
             if (energy < SPECIAL_COST)
                 throw new InvalidActionException("Not enough energy (" + energy + "/" + SPECIAL_COST + ").");
-            special(target);
             energy -= SPECIAL_COST;
+            usingSpecial = true;
+            try {
+                special(target);
+            } finally {
+                usingSpecial = false;
+            }
         }
 
         public void useItem() throws InvalidActionException {
@@ -165,7 +181,10 @@ public class DungeonGame {
 
         protected abstract void special(Fighter target);   // each class has a unique special move
 
-        public void gainEnergy(int amount) { energy += amount; }
+        public void gainEnergy(int amount) {
+            if (amount > 0) energy = Math.min(MAX_ENERGY, energy + amount);
+        }
+        public int getEnergy() { return energy; }
         public Inventory<Item> getBag() { return bag; }
 
         @Override public String toString() {
@@ -258,7 +277,7 @@ public class DungeonGame {
 
         Battle(Hero hero, List<Monster> monsters, Scanner in) {
             this.hero = hero;
-            this.monsters = monsters;
+            this.monsters = List.copyOf(monsters);
             this.in = in;
         }
 
