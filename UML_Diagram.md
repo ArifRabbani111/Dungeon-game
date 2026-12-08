@@ -6,10 +6,16 @@ classDiagram
 
     class DungeonGame {
         +main(String[] args)
-        -readLine(Scanner) String
-        -showTitleScreen(Scanner) boolean
+    }
+
+    class GameSession {
+        -Scanner input
+        +GameSession(Scanner input)
+        +run() void
+        -showTitleScreen() boolean
+        -createHero() Hero
         -showEndScreen(boolean, Hero, int) void
-        -createHero(Scanner) Hero
+        -readLine() String
     }
 
     class Element {
@@ -23,6 +29,7 @@ classDiagram
 
     class InvalidActionException {
         <<exception>>
+        -long serialVersionUID$ = 1
         +InvalidActionException(String)
     }
 
@@ -86,15 +93,21 @@ classDiagram
     class Hero {
         <<abstract>>
         +SPECIAL_COST$ int
+        +MAX_ENERGY$ int
         -int energy
+        -boolean usingSpecial
+        -boolean guarding
         -Inventory~Item~ bag
         #Hero(String name, int maxHp)
         +heal(int amount) void
         +attack(Fighter target, int bonus) void
+        +takeDamage(int amount) void
+        +guard() void
         +useSpecial(Fighter target) void
         +useItem() void
         #special(Fighter target)* void
         +gainEnergy(int amount) void
+        +getEnergy() int
         +getBag() Inventory~Item~
         +toString() String
     }
@@ -151,6 +164,7 @@ classDiagram
         -List~Monster~ monsters
         -Scanner in
         -int turn
+        -boolean aborted
         +Battle(Hero hero, List~Monster~ monsters, Scanner in)
         +play() boolean
         +getTurns() int
@@ -162,9 +176,10 @@ classDiagram
     }
 
     %% Core relationships
-    DungeonGame ..> Battle : creates
-    DungeonGame ..> Hero : creates
-    DungeonGame ..> Monster : creates
+    DungeonGame ..> GameSession : starts
+    GameSession ..> Battle : creates
+    GameSession ..> Hero : creates
+    GameSession ..> Monster : creates
 
     Entity ..|> Fighter : implements
     Hero --|> Entity : inherits
@@ -192,7 +207,6 @@ classDiagram
     Skeleton ..> Element : ICE
     Dragon ..> Element : FIRE
 
-    Entity ..> InvalidActionException : attack path does not throw
     Inventory ..> InvalidActionException : throws
     Hero ..> InvalidActionException : throws
     Battle ..> InvalidActionException : handles

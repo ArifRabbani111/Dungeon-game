@@ -25,6 +25,8 @@ public class DungeonGame {
 
     // [CONCEPT] Custom (checked) exception - inheritance applied to error handling
     static class InvalidActionException extends Exception {
+        private static final long serialVersionUID = 1L;
+
         InvalidActionException(String message) { super(message); }
     }
 
@@ -390,7 +392,7 @@ public class DungeonGame {
             System.out.println("               D U N G E O N   D U E L");
             System.out.println("==============================================");
             System.out.println("  Fight a Goblin, a Skeleton and a Dragon.");
-            System.out.println("  Attack to build energy, then unleash specials!");
+            System.out.println("  Build energy, unleash specials, or guard against attacks!");
             System.out.println("----------------------------------------------");
             System.out.println("   [ENTER] Start game        [Q] Quit");
             System.out.println("==============================================");

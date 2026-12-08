@@ -146,6 +146,14 @@ This improves object behavior and helps Java manage objects more effectively.
 
 The game uses access modifiers such as `private`, `protected`, and `public` to control who can access class members. This is another important part of encapsulation. Private fields are protected from outside changes, while public methods allow controlled interaction with the object. Protected methods and fields are accessible to subclasses, making inheritance work properly.
 
+## Updated game flow and combat rules
+
+`GameSession` now owns the console flow for starting, creating a hero, replaying, and quitting. It validates class selection, limits hero names to 20 characters, and handles end-of-input without silently choosing an attack. `Battle` treats an input stream that ends during combat as an orderly exit.
+
+Combat also supports guarding. A guard action reduces the next incoming hit by half (rounding up), expires after that hit, and grants one energy. Warrior armor remains a separate damage-reduction rule. Health is clamped between zero and maximum health, and hero energy is capped at six so repeated actions or items cannot grow these values without limit. A special attack pays its energy cost before execution and does not earn attack energy from its component strikes.
+
+Run the dependency-free regression suite described in `README.md` to check health, armor, guard duration, energy caps, special costs, and empty-inventory handling.
+
 ## Conclusion
 
 The Java dungeon game is an excellent example of object-oriented programming because it includes nearly all major OOP concepts in a single program. It uses classes and objects, encapsulation, abstraction, inheritance, polymorphism, interfaces, constructors, static members, generics, exceptions, and composition. These concepts make the game more organized, modular, and reusable.

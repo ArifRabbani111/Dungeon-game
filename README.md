@@ -11,8 +11,17 @@ A small turn-based Java console game built to demonstrate object-oriented progra
 Open a terminal in this project directory and compile and run the game:
 
 ```sh
-javac DungeonGame.java
-java DungeonGame
+mkdir -p build
+javac -d build DungeonGame.java
+java -cp build DungeonGame
+```
+
+Run the lightweight regression checks with:
+
+```sh
+mkdir -p build
+javac -d build DungeonGame.java DungeonGameTests.java
+java -cp build DungeonGameTests
 ```
 
 With Java 11 or later, you can also run the source file directly:
@@ -32,6 +41,7 @@ java DungeonGame.java
    - **1 — Attack:** deal damage and build energy.
    - **2 — Special:** use a class-specific move; specials cost 3 energy.
    - **3 — Use item:** consume the next item in your inventory to heal or gain energy.
+   - **4 — Guard:** reduce the next incoming hit and gain 1 energy.
 4. Defeat all three monsters to win. Your hero rests and recovers health between battles.
 5. Press **R** after a battle to play again; any other input quits.
 
@@ -59,6 +69,7 @@ This structure separates character rules, item behavior, and battle flow. New he
 ## Project contents
 
 - [DungeonGame.java](DungeonGame.java) — complete game implementation; no external libraries are required.
+- [DungeonGameTests.java](DungeonGameTests.java) — dependency-free regression checks for combat and inventory rules.
 - [OOP_Report.md](OOP_Report.md) — a detailed report explaining the OOP concepts demonstrated in the game.
 - [UML_Diagram.md](UML_Diagram.md) — a Mermaid UML class diagram for the game.
 
