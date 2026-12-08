@@ -137,6 +137,7 @@ public class DungeonGame {
 
         private int energy = 0;
         private boolean usingSpecial = false;
+        private boolean guarding = false;
         private final Inventory<Item> bag = new Inventory<>();   // [CONCEPT] Composition (HAS-A)
 
         protected Hero(String name, int maxHp) {
@@ -159,6 +160,24 @@ public class DungeonGame {
         @Override public void attack(Fighter target, int bonus) {
             super.attack(target, bonus);
             if (!usingSpecial) gainEnergy(1);
+        }
+
+        @Override public void takeDamage(int amount) {
+            if (guarding) {
+                guarding = false;
+                int reduced = Math.max(1, (amount + 1) / 2);
+                System.out.println("  " + getName() + " guards and reduces the hit from "
+                        + amount + " to " + reduced + " damage!");
+                super.takeDamage(reduced);
+                return;
+            }
+            super.takeDamage(amount);
+        }
+
+        public void guard() {
+            guarding = true;
+            gainEnergy(1);
+            System.out.println("  " + getName() + " braces for the next attack and gains 1 energy.");
         }
 
         public void useSpecial(Fighter target) throws InvalidActionException {
@@ -311,7 +330,7 @@ public class DungeonGame {
 
         private void playerTurn(Monster target) {
             while (true) {
-                System.out.print("[1] Attack  [2] Special  [3] Use item > ");
+                System.out.print("[1] Attack  [2] Special  [3] Use item  [4] Guard > ");
                 if (!in.hasNextLine()) {
                     aborted = true;
                     System.out.println("\nInput ended. Leaving the dungeon.");
@@ -323,7 +342,8 @@ public class DungeonGame {
                         case "1": hero.attack(target); return;
                         case "2": hero.useSpecial(target); return;
                         case "3": hero.useItem(); return;
-                        default: throw new InvalidActionException("Pick 1, 2 or 3.");
+                        case "4": hero.guard(); return;
+                        default: throw new InvalidActionException("Pick 1, 2, 3 or 4.");
                     }
                 } catch (InvalidActionException e) {     // [CONCEPT] Exception handling
                     System.out.println("  ! " + e.getMessage());
